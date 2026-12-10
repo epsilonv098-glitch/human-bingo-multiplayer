@@ -88,17 +88,17 @@ begin
 end $$;
 
 create or replace function public.join_game(p_room_code text,p_display_name text) returns jsonb language plpgsql security definer set search_path=public as $$
-declare g games; pid uuid; raw_token text; player_code text; order_ids jsonb;
+declare g games; pid uuid; raw_token text; v_player_code text; order_ids jsonb;
 begin
  select * into g from games where room_code=upper(trim(p_room_code)) and status in ('draft','running','paused');
  if not found then raise exception 'Room not found or closed'; end if;
  if length(trim(p_display_name)) not between 1 and 60 then raise exception 'Name must be 1–60 characters'; end if;
- raw_token:=encode(gen_random_bytes(32),'hex');\n loop player_code:='HB-'||upper(substr(encode(gen_random_bytes(8),'hex'),1,8)); exit when not exists(select 1 from participants where game_id=g.id and player_code=player_code); end loop;
- insert into participants(game_id,display_name,player_code,participant_token_hash) values(g.id,trim(p_display_name),player_code,encode(digest(raw_token,'sha256'),'hex')) returning id into pid;
+ raw_token:=encode(gen_random_bytes(32),'hex');\n loop v_player_code:='HB-'||upper(substr(encode(gen_random_bytes(8),'hex'),1,8)); exit when not exists(select 1 from participants where game_id=g.id and participants.player_code=v_player_code); end loop;
+ insert into participants(game_id,display_name,player_code,participant_token_hash) values(g.id,trim(p_display_name),v_player_code,encode(digest(raw_token,'sha256'),'hex')) returning id into pid;
  select jsonb_agg(x order by random()) into order_ids from generate_series(0,15) x;
  insert into bingo_cards(game_id,participant_id,shuffled_prompt_ids) values(g.id,pid,order_ids);
  insert into game_events(game_id,actor_id,event_type,event_data) values(g.id,pid,'participant_joined',jsonb_build_object('display_name',trim(p_display_name)));
- return jsonb_build_object('participant_id',pid,'player_code',player_code,'session_token',raw_token,'event_name',g.event_name,'room_code',g.room_code,'prompts',g.prompts,'card_order',order_ids,'status',g.status,'deadline_at',g.deadline_at,'duration_seconds',g.duration_seconds);
+ return jsonb_build_object('participant_id',pid,'player_code',v_player_code,'session_token',raw_token,'event_name',g.event_name,'room_code',g.room_code,'prompts',g.prompts,'card_order',order_ids,'status',g.status,'deadline_at',g.deadline_at,'duration_seconds',g.duration_seconds);
 end $$;
 
 create or replace function public.player_state(p_token text) returns jsonb language plpgsql security definer set search_path=public as $$
