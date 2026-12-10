@@ -93,7 +93,7 @@ begin
  select * into g from games where room_code=upper(trim(p_room_code)) and status in ('draft','running','paused');
  if not found then raise exception 'Room not found or closed'; end if;
  if length(trim(p_display_name)) not between 1 and 60 then raise exception 'Name must be 1–60 characters'; end if;
- raw_token:=encode(gen_random_bytes(32),'hex'); player_code:='HB-'||upper(substr(encode(gen_random_bytes(4),'hex'),1,5));
+ raw_token:=encode(gen_random_bytes(32),'hex');\n loop player_code:='HB-'||upper(substr(encode(gen_random_bytes(8),'hex'),1,8)); exit when not exists(select 1 from participants where game_id=g.id and player_code=player_code); end loop;
  insert into participants(game_id,display_name,player_code,participant_token_hash) values(g.id,trim(p_display_name),player_code,encode(digest(raw_token,'sha256'),'hex')) returning id into pid;
  select jsonb_agg(x order by random()) into order_ids from generate_series(0,15) x;
  insert into bingo_cards(game_id,participant_id,shuffled_prompt_ids) values(g.id,pid,order_ids);
