@@ -143,13 +143,19 @@ returns jsonb language plpgsql security definer set search_path=public as $$
 declare result jsonb;
 begin
  if not exists(select 1 from games where id=p_game_id and host_id=auth.uid()) then raise exception 'Not authorized'; end if;
- select coalesce(jsonb_agg(jsonb_build_object('prompt_id',q.prompt_id,'prompt',g.prompts->q.prompt_id,'total_submissions',q.total,'rankings',q.rows)),'[]'::jsonb) into result
- from (select prompt_id,count(*) total,jsonb_agg(jsonb_build_object('participant_id',participant_id,'name',display_name,'selections',selections,'percentage',round(selections*100.0/nullif(count_total,0),1)) order by selections desc,first_at asc) rows
-  from (select s.prompt_id,m.id participant_id,m.display_name,count(*) selections,min(s.submitted_at) first_at,
-    (select count(*) from bingo_submissions z where z.game_id=p_game_id and z.prompt_id=s.prompt_id and z.status='active') count_total
-   from bingo_submissions s join participants m on m.id=s.matched_participant_id
-   where s.game_id=p_game_id and s.status='active' group by s.prompt_id,m.id,m.display_name) a
-  group by prompt_id) q cross join games g where g.id=p_game_id and (p_prompt_id is null or q.prompt_id=p_prompt_id);
+ select coalesce(jsonb_agg(jsonb_build_object('prompt_id',x.prompt_id,'prompt',g.prompts->x.prompt_id,'total_submissions',x.total,'rankings',x.rankings) order by x.prompt_id),'[]'::jsonb)
+ into result
+ from (
+  select i as prompt_id,
+   (select count(*) from bingo_submissions s where s.game_id=p_game_id and s.prompt_id=i and s.status='active') as total,
+   (select coalesce(jsonb_agg(jsonb_build_object('participant_id',z.participant_id,'name',z.display_name,'selections',z.selections,'percentage',round(z.selections*100.0/nullif((select count(*) from bingo_submissions s2 where s2.game_id=p_game_id and s2.prompt_id=i and s2.status='active'),0),1)) order by z.selections desc,z.last_at asc),'[]'::jsonb)
+    from (select m.id participant_id,m.display_name,count(*) selections,max(s.submitted_at) last_at
+     from bingo_submissions s join participants m on m.id=s.matched_participant_id
+     where s.game_id=p_game_id and s.prompt_id=i and s.status='active'
+     group by m.id,m.display_name) z) as rankings
+  from generate_series(0,15) i
+  where p_prompt_id is null or i=p_prompt_id
+ ) x cross join games g where g.id=p_game_id;
  return result;
 end $$;
 
