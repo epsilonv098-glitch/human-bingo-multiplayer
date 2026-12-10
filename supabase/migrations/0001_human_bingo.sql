@@ -42,6 +42,7 @@ create table public.timer_extensions (
 );
 alter table public.games add constraint games_winner_fk foreign key(winner_participant_id) references public.participants(id);
 create index participants_game_idx on public.participants(game_id) where removed_at is null;
+create unique index one_active_submission_per_prompt on public.bingo_submissions(game_id,submitting_participant_id,prompt_id) where status='active';
 create index submissions_prompt_match_idx on public.bingo_submissions(game_id,prompt_id,matched_participant_id) where status='active';
 create index submissions_submitter_idx on public.bingo_submissions(submitting_participant_id,prompt_id);
 create index game_events_game_idx on public.game_events(game_id,created_at desc);
