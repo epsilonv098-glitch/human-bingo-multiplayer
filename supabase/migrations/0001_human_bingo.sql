@@ -206,3 +206,14 @@ grant execute on function public.host_prompt_rankings(uuid,integer) to authentic
 grant execute on function public.host_undo_match(uuid,uuid) to authenticated;
 grant execute on function public.host_set_timer(uuid,text,integer) to authenticated;
 alter publication supabase_realtime add table public.games,public.participants,public.bingo_submissions,public.game_events;
+
+create or replace function public.identify_player(p_room_code text,p_player_code text) returns jsonb language plpgsql security definer set search_path=public as $$
+declare p participants; g games;
+begin
+ select * into g from games where room_code=upper(trim(p_room_code));
+ if not found then raise exception 'Game not found'; end if;
+ select * into p from participants where game_id=g.id and player_code=upper(trim(p_player_code)) and removed_at is null;
+ if not found then raise exception 'Player not found'; end if;
+ return jsonb_build_object('display_name',p.display_name,'player_code',p.player_code,'event_name',g.event_name,'room_code',g.room_code);
+end $$;
+grant execute on function public.identify_player(text,text) to anon,authenticated;
