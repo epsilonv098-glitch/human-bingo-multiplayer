@@ -29,7 +29,7 @@ create table public.bingo_submissions (
  submitting_participant_id uuid not null references public.participants(id),
  matched_participant_id uuid not null references public.participants(id),
  status public.submission_status not null default 'active', submitted_at timestamptz not null default now(),
- confirmed_at timestamptz, undone_at timestamptz, unique(game_id,submitting_participant_id,prompt_id),
+ confirmed_at timestamptz, undone_at timestamptz,
  check(submitting_participant_id<>matched_participant_id)
 );
 create table public.game_events (
