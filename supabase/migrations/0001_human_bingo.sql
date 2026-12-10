@@ -109,7 +109,7 @@ begin
  select coalesce(jsonb_agg(jsonb_build_object('prompt_id',prompt_id,'matched_name',m.display_name,'matched_code',m.player_code,'submitted_at',s.submitted_at) order by prompt_id),'[]'::jsonb)
  into subs from bingo_submissions s join participants m on m.id=s.matched_participant_id where s.submitting_participant_id=p.id and s.status='active';
  update participants set last_active_at=now() where id=p.id;
- return jsonb_build_object('participant_id',p.id,'display_name',p.display_name,'player_code',p.player_code,'event_name',g.event_name,'prompts',g.prompts,'card_order',c.shuffled_prompt_ids,'submissions',subs,'status',g.status,'deadline_at',g.deadline_at,'remaining_seconds',g.remaining_seconds,'winner',g.winner_participant_id=p.id);
+ return jsonb_build_object('participant_id',p.id,'display_name',p.display_name,'player_code',p.player_code,'event_name',g.event_name,'room_code',g.room_code,'prompts',g.prompts,'card_order',c.shuffled_prompt_ids,'submissions',subs,'status',g.status,'deadline_at',g.deadline_at,'remaining_seconds',g.remaining_seconds,'winner',g.winner_participant_id=p.id);
 end $$;
 
 create or replace function public.submit_match(p_token text,p_prompt_id integer,p_matched_code text) returns jsonb language plpgsql security definer set search_path=public as $$
