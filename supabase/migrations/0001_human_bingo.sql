@@ -106,6 +106,7 @@ declare p participants; g games; c bingo_cards; subs jsonb;
 begin
  select * into p from participants where participant_token_hash=encode(digest(p_token,'sha256'),'hex') and removed_at is null;
  if not found then raise exception 'Invalid participant session'; end if;
+ update games set status='finished',ended_at=coalesce(ended_at,deadline_at),updated_at=now() where id=p.game_id and status='running' and deadline_at<=now();
  select * into g from games where id=p.game_id; select * into c from bingo_cards where participant_id=p.id;
  select coalesce(jsonb_agg(jsonb_build_object('prompt_id',prompt_id,'matched_name',m.display_name,'matched_code',m.player_code,'submitted_at',s.submitted_at) order by prompt_id),'[]'::jsonb)
  into subs from bingo_submissions s join participants m on m.id=s.matched_participant_id where s.submitting_participant_id=p.id and s.status='active';
@@ -224,3 +225,14 @@ begin
  return jsonb_build_object('display_name',p.display_name,'player_code',p.player_code,'event_name',g.event_name,'room_code',g.room_code);
 end $$;
 grant execute on function public.identify_player(text,text) to anon,authenticated;
+
+create or replace function public.host_expire_game(p_game_id uuid) returns jsonb language plpgsql security definer set search_path=public as $$
+declare changed boolean:=false;
+begin
+ if not exists(select 1 from games where id=p_game_id and host_id=auth.uid()) then raise exception 'Not authorized'; end if;
+ update games set status='finished',ended_at=coalesce(ended_at,deadline_at),updated_at=now()
+ where id=p_game_id and status='running' and deadline_at<=now();
+ changed:=found;
+ return jsonb_build_object('expired',changed);
+end $$;
+grant execute on function public.host_expire_game(uuid) to authenticated;
