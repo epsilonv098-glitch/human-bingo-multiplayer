@@ -236,3 +236,13 @@ begin
  return jsonb_build_object('expired',changed);
 end $$;
 grant execute on function public.host_expire_game(uuid) to authenticated;
+
+create or replace function public.presentation_info(p_room_code text) returns jsonb language plpgsql security definer set search_path=public as $$
+declare g games; n integer;
+begin
+ select * into g from games where room_code=upper(trim(p_room_code));
+ if not found then raise exception 'Game not found'; end if;
+ select count(*) into n from participants where game_id=g.id and removed_at is null;
+ return jsonb_build_object('event_name',g.event_name,'room_code',g.room_code,'status',g.status,'participant_count',n,'deadline_at',g.deadline_at,'duration_seconds',g.duration_seconds);
+end $$;
+grant execute on function public.presentation_info(text) to anon,authenticated;
