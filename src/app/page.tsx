@@ -1,0 +1,1 @@
+export default function Home(){return <main className="min-h-screen p-8"><h1 className="text-4xl font-bold">Human Bingo</h1><p className="mt-4">Meet people. Make matches. Go blackout.</p><a href="/join">Join a game</a></main>}
