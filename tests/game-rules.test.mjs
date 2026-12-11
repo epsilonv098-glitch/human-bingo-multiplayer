@@ -29,7 +29,7 @@ test("same nominee can be selected by different players but not twice on one car
   const game = { status: "running" };
   submit(ps[0], ps[1].code, "m1", ps, game);
   submit(ps[1], ps[0].code, "m1", ps, game);
-  assert.throws(() => submit(ps[0], ps[2].code, "m2", ps, game), /already been used/);
+  assert.throws(() => submit(ps[0], ps[1].code, "m2", ps, game), /already been used/);
 });
 
 test("blackout is the only win and multiple winners do not stop the event", () => {
