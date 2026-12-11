@@ -15,6 +15,7 @@ export function submit(player,target,promptId,participants,game){
  if(prompt.category==="additional"&&!isUnlocked(player))throw Error("Locked prompt");
  if(player.completed.has(promptId))throw Error("Duplicate nomination");
  if(!participants.some(p=>p.code===target)||target===player.code)throw Error("Invalid nominated participant");
+ if([...player.nominations.values()].includes(target))throw Error("This person has already been used on your card");
  player.completed.add(promptId);player.nominations.set(promptId,target);
  if(player.completed.size===8&&!player.winnerAt)player.winnerAt=new Date().toISOString();
  return {completed:player.completed.size,blackout:!!player.winnerAt};
