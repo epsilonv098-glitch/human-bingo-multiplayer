@@ -43,7 +43,10 @@ assert.ok(board.every(prompt => prompt.total === 70));
 const retry = players[0];
 const retryTarget = players.find(player => player !== retry);
 assert.throws(() => submit(retry, retryTarget.code, "a1", players, game), /Duplicate/);
-assert.throws(() => submit(retry, retryTarget.code, "a2", players, game), /already been used/);
+
+const reuseCheck = makeParticipants(2);
+submit(reuseCheck[0], reuseCheck[1].code, "m1", reuseCheck, game);
+assert.throws(() => submit(reuseCheck[0], reuseCheck[1].code, "m2", reuseCheck, game), /already been used/);
 
 game.status = "ended";
 assert.throws(() => submit(players[1], players[0].code, "m1", players, game), /not accepting/);
