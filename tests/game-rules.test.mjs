@@ -14,12 +14,12 @@ test("70 participants receive the same eight prompts with a center free square",
 });
 
 test("additional prompts remain locked until four mandatory prompts complete", () => {
-  const [p, other] = makeParticipants(2);
-  const participants = [p, other];
+  const participants = makeParticipants(5);
+  const [p, ...others] = participants;
   const game = { status: "running" };
-  assert.throws(() => submit(p, other.code, "a1", participants, game), /Locked/);
-  for (const q of PROMPTS.filter(x => x.category === "mandatory")) {
-    submit(p, other.code, q.id, participants, game);
+  assert.throws(() => submit(p, others[0].code, "a1", participants, game), /Locked/);
+  for (const [index, q] of PROMPTS.filter(x => x.category === "mandatory").entries()) {
+    submit(p, others[index].code, q.id, participants, game);
   }
   assert.equal(isUnlocked(p), true);
 });
